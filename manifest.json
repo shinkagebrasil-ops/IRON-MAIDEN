@@ -1,0 +1,18 @@
+{
+  "name": "Bruce Secure PTT",
+  "short_name": "BrucePTT",
+  "description": "Rádio Push-to-Talk estilo Nextel clássico com criptografia",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#111111",
+  "theme_color": "#111111",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

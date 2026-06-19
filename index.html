@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>BRUCE PTT</title>
+    <meta name="theme-color" content="#111111">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="manifest" href="manifest.json">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body { background: #111; color: #fff; font-family: Arial, sans-serif; min-height: 100vh; overscroll-behavior: none; display: flex; flex-direction: column; align-items: center; }
+
+        /* HEADER */
+        .header { width: 100%; background: #1a1a1a; border-bottom: 1px solid #2a2a2a; padding: 14px 20px; display: flex; align-items: center; justify-content: space-between; }
+        .header-left { display: flex; align-items: center; gap: 12px; }
+        .header-icon { width: 40px; height: 40px; background: #ffcc00; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+        .brand-name { font-size: 22px; font-weight: 900; letter-spacing: 3px; }
+        .brand-sub { font-size: 9px; color: #ffcc00; font-weight: 700; letter-spacing: 4px; margin-top: 1px; }
+        .online-badge { display: flex; align-items: center; gap: 6px; font-size: 11px; color: #22c55e; font-weight: 700; }
+        .dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; animation: blink 1.8s infinite; }
+        @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+        /* MAIN */
+        .main { width: 100%; max-width: 420px; padding: 20px 16px; display: flex; flex-direction: column; align-items: center; gap: 16px; }
+
+        /* CANAL */
+        .canal-box { width: 100%; background: #1a1a1a; border: 1px solid #2a2a2a; border-radius: 16px; padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; }
+        .canal-label { font-size: 10px; color: #555; letter-spacing: 3px; font-weight: 700; margin-bottom: 4px; }
+        .canal-name { font-size: 28px; font-weight: 900; color: #ffcc00; letter-spacing: 2px; }
+        .active-label { font-size: 10px; color: #555; letter-spacing: 2px; font-weight: 700; text-align: right; margin-bottom: 4px; }
+        .active-count { font-size: 28px; font-weight: 900; text-align: right; }
+
+        /* OPERADORES */
+        .ops-box { width: 100%; display: flex; flex-wrap: wrap; gap: 8px; }
+        .op-chip { background: #1e1e1e; border: 1px solid #2a2a2a; border-radius: 8px; padding: 6px 12px; font-size: 12px; font-weight: 700; color: #666; }
+        .op-chip.me { border-color: #ffcc00; color: #ffcc00; background: #1f1d00; }
+        .op-chip.talking { border-color: #ffcc00; color: #111; background: #ffcc00; animation: chip-pulse .6s ease-in-out infinite alternate; }
+        @keyframes chip-pulse { from{opacity:1} to{opacity:.6} }
+
+        /* TALKER */
+        .talker-box { width: 100%; background: #1f1f1f; border: 1px solid #333; border-radius: 14px; padding: 12px 20px; display: none; align-items: center; gap: 12px; }
+        .talker-box.show { display: flex; }
+        .talker-wave { width: 10px; height: 10px; border-radius: 50%; background: #ffcc00; animation: wave .6s ease-in-out infinite alternate; flex-shrink: 0; }
+        @keyframes wave { from{transform:scale(1)} to{transform:scale(1.6)} }
+        .talker-info { flex: 1; }
+        .talker-name { font-weight: 900; color: #ffcc00; font-size: 14px; letter-spacing: 2px; }
+        .talker-sub { font-size: 9px; color: #555; letter-spacing: 3px; font-weight: 700; margin-top: 2px; }
+
+        /* BOTÃO PTT */
+        .ptt-wrap { margin: 16px 0; }
+        .ptt-btn {
+            width: 210px; height: 210px; border-radius: 50%;
+            background: radial-gradient(circle at 38% 35%, #ffe566, #ffcc00 50%, #e6b800);
+            border: 12px solid #111;
+            box-shadow: 0 12px 36px rgba(0,0,0,.7), inset 0 6px 18px rgba(255,255,255,.45), inset 0 -4px 10px rgba(0,0,0,.2);
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            cursor: pointer; user-select: none; -webkit-user-select: none;
+            transition: transform .06s, box-shadow .06s;
+            color: #111;
+        }
+        .ptt-btn:active, .ptt-btn.pressed {
+            transform: scale(.91);
+            background: radial-gradient(circle at 38% 35%, #e6a800, #cc9900 50%, #b37700);
+            box-shadow: 0 4px 14px rgba(0,0,0,.6), inset 0 3px 8px rgba(255,255,255,.2);
+        }
+        .ptt-btn.transmitting {
+            border-color: #ffaa00;
+            animation: ptt-glow .8s ease-in-out infinite alternate;
+        }
+        @keyframes ptt-glow {
+            from { box-shadow: 0 4px 14px rgba(0,0,0,.6), 0 0 0 0 rgba(255,204,0,0); }
+            to   { box-shadow: 0 4px 14px rgba(0,0,0,.6), 0 0 0 20px rgba(255,204,0,.2); }
+        }
+        .ptt-icon { font-size: 52px; margin-bottom: 6px; }
+        .ptt-label { font-size: 22px; font-weight: 900; letter-spacing: 3px; }
+        .ptt-hint { font-size: 9px; font-weight: 700; color: #444; letter-spacing: 2px; margin-top: 2px; }
+
+        /* STATUS */
+        .status { font-size: 11px; font-weight: 700; color: #555; letter-spacing: 2px; text-align: center; }
+        .status.tx { color: #ffcc00; }
+        .status.err { color: #ef4444; }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <div class="header-left">
+        <div class="header-icon">🎙️</div>
+        <div>
+            <div class="brand-name">BRUCE</div>
+            <div class="brand-sub">SECURE PTT</div>
+        </div>
+    </div>
+    <div class="online-badge"><div class="dot"></div>ONLINE</div>
+</div>
+
+<div class="main">
+
+    <!-- CANAL -->
+    <div class="canal-box">
+        <div>
+            <div class="canal-label">CANAL</div>
+            <div class="canal-name">BRUCE-1</div>
+        </div>
+        <div>
+            <div class="active-label">ATIVOS</div>
+            <div class="active-count" id="count">10</div>
+        </div>
+    </div>
+
+    <!-- OPERADORES -->
+    <div class="ops-box" id="ops-box"></div>
+
+    <!-- TALKER -->
+    <div class="talker-box" id="talker-box">
+        <div class="talker-wave"></div>
+        <div class="talker-info">
+            <div class="talker-name" id="talker-name">VOCÊ</div>
+            <div class="talker-sub">ESTÁ FALANDO AGORA</div>
+        </div>
+    </div>
+
+    <!-- PTT -->
+    <div class="ptt-wrap">
+        <div class="ptt-btn" id="ptt">
+            <div class="ptt-icon">🎤</div>
+            <div class="ptt-label">PTT</div>
+            <div class="ptt-hint">SEGURE PARA FALAR</div>
+        </div>
+    </div>
+
+    <div class="status" id="status">PRONTO • PRESSIONE O BOTÃO</div>
+
+</div>
+
+<script>
+    // Operadores OP 1 a OP 9 + EU
+    const OPERATORS = [
+        { id: 'me',  label: 'EU' },
+        { id: 'op1', label: 'OP 1' },
+        { id: 'op2', label: 'OP 2' },
+        { id: 'op3', label: 'OP 3' },
+        { id: 'op4', label: 'OP 4' },
+        { id: 'op5', label: 'OP 5' },
+        { id: 'op6', label: 'OP 6' },
+        { id: 'op7', label: 'OP 7' },
+        { id: 'op8', label: 'OP 8' },
+        { id: 'op9', label: 'OP 9' },
+    ];
+
+    // Renderiza chips
+    function renderOps(talkingId) {
+        const box = document.getElementById('ops-box');
+        box.innerHTML = OPERATORS.map(op => {
+            let cls = 'op-chip';
+            if (op.id === 'me') cls += ' me';
+            if (op.id === talkingId) cls += ' talking';
+            return `<div class="${cls}">${op.label}</div>`;
+        }).join('');
+        document.getElementById('count').textContent = OPERATORS.length;
+    }
+
+    renderOps(null);
+
+    // PTT
+    let transmitting = false;
+    let mediaRecorder = null;
+    let chunks = [];
+    let audioCtx = null;
+    let touchId = null;
+
+    const pttBtn  = document.getElementById('ptt');
+    const statusEl = document.getElementById('status');
+    const talkerBox = document.getElementById('talker-box');
+    const talkerName = document.getElementById('talker-name');
+
+    function chirp(type) {
+        try {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = 'sawtooth';
+            const t = audioCtx.currentTime;
+            if (type === 'start') {
+                o.frequency.setValueAtTime(1150, t);
+                o.frequency.linearRampToValueAtTime(620, t + .18);
+                g.gain.setValueAtTime(.6, t);
+                g.gain.linearRampToValueAtTime(.001, t + .22);
+            } else {
+                o.frequency.setValueAtTime(820, t);
+                o.frequency.linearRampToValueAtTime(1350, t + .15);
+                g.gain.setValueAtTime(.5, t);
+                g.gain.linearRampToValueAtTime(.001, t + .2);
+            }
+            o.connect(g); g.connect(audioCtx.destination);
+            o.start(t); o.stop(t + .3);
+        } catch(e) {}
+    }
+
+    async function startTX() {
+        if (transmitting) return;
+        chirp('start');
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            mediaRecorder = new MediaRecorder(stream);
+            chunks = [];
+            mediaRecorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+            mediaRecorder.onstop = () => {
+                stream.getTracks().forEach(t => t.stop());
+                setTimeout(() => chirp('end'), 80);
+                stopUI();
+            };
+            mediaRecorder.start(100);
+            transmitting = true;
+
+            pttBtn.classList.add('transmitting', 'pressed');
+            statusEl.textContent = '● TRANSMITINDO...';
+            statusEl.className = 'status tx';
+            talkerName.textContent = 'VOCÊ';
+            talkerBox.classList.add('show');
+            renderOps('me');
+        } catch(e) {
+            statusEl.textContent = e.name === 'NotAllowedError'
+                ? 'MICROFONE BLOQUEADO — PERMITA NAS CONFIGURAÇÕES'
+                : 'ERRO AO ACESSAR MICROFONE';
+            statusEl.className = 'status err';
+        }
+    }
+
+    function stopTX() {
+        if (!transmitting || !mediaRecorder) return;
+        mediaRecorder.stop();
+        transmitting = false;
+        touchId = null;
+    }
+
+    function stopUI() {
+        pttBtn.classList.remove('transmitting', 'pressed');
+        statusEl.textContent = 'PRONTO • PRESSIONE O BOTÃO';
+        statusEl.className = 'status';
+        setTimeout(() => talkerBox.classList.remove('show'), 600);
+        renderOps(null);
+    }
+
+    // Touch
+    pttBtn.addEventListener('touchstart', e => {
+        e.preventDefault();
+        if (touchId !== null) return;
+        touchId = e.changedTouches[0].identifier;
+        startTX();
+    }, { passive: false });
+
+    pttBtn.addEventListener('touchend', e => {
+        e.preventDefault();
+        if ([...e.changedTouches].find(t => t.identifier === touchId)) stopTX();
+    }, { passive: false });
+
+    pttBtn.addEventListener('touchcancel', () => stopTX(), { passive: true });
+
+    // Mouse
+    pttBtn.addEventListener('mousedown', startTX);
+    window.addEventListener('mouseup', stopTX);
+
+    // Teclado
+    document.addEventListener('keydown', e => { if (e.code === 'Space' && !e.repeat) { e.preventDefault(); startTX(); } });
+    document.addEventListener('keyup',   e => { if (e.code === 'Space') stopTX(); });
+
+    // Service Worker
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+</script>
+</body>
+</html>
